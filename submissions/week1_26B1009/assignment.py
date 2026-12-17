@@ -141,14 +141,42 @@ def decrypt(ciphertext, key):
 
 def hill_climb(ciphertext, logprobs, floor, start_key=None, max_fails=1000, print_every=40):
 
- 
-    # TODO: Implement the plain hill-climbing algorithm. 
-    # 1. Start from start_key (by default, frequency_key(ciphertext)); compute S(M) for its decryption.
-    # 2. Propose k' = swap_two(k). If S(M') > S(M), accept it.
-    # 3. Stop after max_fails consecutive failed swaps.
-    # 4. Every print_every iterations, print the current best decryption.
-    # 5. Record the score at each iteration so you can plot it.
-    # Return (best_key, best_score, history) where history is a list of scores.
+    if start_key is None:
+        key = frequency_key(ciphertext)
+    else:
+        key = start_key
+
+    message = decrypt(ciphertext, key)
+    best_score = score(message, logprobs, floor)
+
+    history = []
+    fails_count = 0
+    iteration = 0
+
+    while fails_count < max_fails:
+
+        new_key = swap_two(key)
+
+        new_message = decrypt(ciphertext, new_key)
+        new_score = score(new_message, logprobs, floor)
+
+        iteration += 1
+
+        if new_score > best_score:
+            key = new_key
+            best_score = new_score
+            fails_count = 0
+
+        else:
+            fails_count += 1
+
+        history.append(best_score)
+
+        if iteration % print_every == 0:
+            print("Iteration:", iteration)
+            print(decrypt(ciphertext, key))
+
+    return key, best_score, history
 
 
 def plot_history(history, title="Hill climbing"):
@@ -165,40 +193,124 @@ def plot_history(history, title="Hill climbing"):
 
 def hill_climb_with_restarts(ciphertext, logprobs, floor, n_restarts=20, **kwargs):
 
-    # TODO: Run hill-climbing n_restarts times and return the best KEY found. Since using frequency_key every time
-    # would be deterministic, instead decide some way to make the initial key different every time (some ideas: you can shake up the
-    # initial key a little by doing a few random swaps or something similar; or you can even start with a completely random key 
-    # every time. You can compare multiple ideas and write about them in your writeup). 
-    
-    raise NotImplementedError
+    initial_key = frequency_key(ciphertext)
 
+    best_key = None
+    best_score = float("-inf") 
+    
+    #could've initialised the above score using the first modified key as the best score instead of negative infinity,
+    # but was lazy enough and ended up writing this whole comment instead 
+    
+    for i in range(n_restarts):
+
+        start_key = initial_key
+
+        for j in range(5):
+            start_key = swap_two(start_key)
+
+        new_key, new_score, history = hill_climb(ciphertext, logprobs, floor, start_key=start_key, **kwargs)
+
+        if new_score > best_score:
+            best_score = new_score
+            best_key = new_key
+
+    return best_key
 
 
 # 1.5 -- allowing downhill movement
 
 def estimate_T0(ciphertext, logprobs, floor, n_samples=300):
 
-    # TODO: Estimate the initial value of the temperature T0 by running the algorithm in notes, i.e. finding the average "value"
-    # of a bad move. When doing this, do NOT allow downhill movement (so run the normal hill-climbing algorithm).
+    key = frequency_key(ciphertext)
+
+    bad_moves_count = 0
+    bad_moves_sum = 0
+
+    for i in range(n_samples):
+
+        new_key = swap_two(key)
+
+        message = decrypt(ciphertext, key)
+        new_message = decrypt(ciphertext, new_key)
+
+        score_1 = score(message, logprobs, floor)
+        score_2 = score(new_message, logprobs, floor)
+
+        if score_2 < score_1:
+            bad_moves_sum += score_1 - score_2
+            bad_moves_count += 1
+        else:
+            key = new_key
+    if bad_moves_count != 0:
+        T0 = bad_moves_sum / bad_moves_count
+    else:
+        T0 = 1.0
+
+    return T0
     
-    raise NotImplementedError
 
 def anneal(ciphertext, logprobs, floor, T0, start_key=None, alpha=0.995, steps_per_T=20, T_min_frac=0.01):
 
-    # TODO: Implement hill-climbing with downhill motion.
-    # 1. If S(M') < S(M), accept with probability exp((S(M') - S(M)) / T). Hint: random.random() 
-    # returns a uniform number in [0, 1).
-    # 2. Every `steps_per_T` steps, set T = alpha * T.
-    # 3. Stop when T < T_min_frac * T0.
-    # 4. Keep track of the best KEY seen so far, and return that one.
+    if start_key is None:
+        key = frequency_key(ciphertext)
+    else:
+        key = start_key
 
-    raise NotImplementedError
+    message = decrypt(ciphertext, key)
+    score_1 = score(message, logprobs, floor)
+
+    best_key = key
+    best_score = score_1
+
+    T = T0
+
+    while T>T_min_frac * T0:
+
+        for i in range(steps_per_T):
+            
+            new_key = swap_two(key)
+            new_message = decrypt(ciphertext, new_key)
+            score_2 = score(new_message, logprobs, floor)
+            
+            difference = score_2 - score_1
+
+            if score_2 > best_score:
+                best_score = score_2
+                best_key = new_key
+
+            if difference > 0 or random.random() < math.exp(difference / T):
+                key = new_key
+                score_1 = score_2
+
+        T *= alpha
+
+    return best_key
+            
 
 def anneal_with_restarts(ciphertext, logprobs, floor, T0, n_restarts=3, **kwargs):
    
-    # TODO: Combine the ideas of annealing/downhill with random restarts. Again, return the best KEY found.
+    initial_key = frequency_key(ciphertext)
 
-    raise NotImplementedError
+    best_key = None
+    best_score = float("-inf")
+
+    for i in range(n_restarts):
+        
+        key = initial_key
+
+        for j in range(5):
+            key = swap_two(key)
+
+        new_key = anneal(ciphertext, logprobs, floor, T0, start_key=key, **kwargs)
+
+        message = decrypt(ciphertext, new_key)
+        new_score = score(message, logprobs, floor)
+
+        if new_score > best_score:
+            best_score = new_score
+            best_key = new_key
+
+    return best_key
 
 
 
