@@ -329,12 +329,7 @@ def compare_methods(plaintext, logprobs, floor, lengths=(100, 200, 500), n_trial
     message_4 = "inthemiddleoftheafternoonwhentherewerefewerpeopleinthebuildingthemanageraskedtheassistanttobringalloftheimportantdocumentsfromthemainofficetotheconferenceroomtherewasalotofinformationtogooverbeforethepresentationonthefollowingmorningandeverybodywantedtomakesurethattheplanwascompleteandthattherewerenomistakesinthefinalreportaftertalkingaboutthequestionformorethananhourthegroupdecidedthatthebestapproachwastofocusonthemainproblemfirstandthenhandlealloftheotherdetailsduringthesecondpartofthenextweek"
 
     #The above are four sample sentences of approx 100, 200, 400 and 500 to test out the accuracy of each of the four methods
-
-    key_1 = "ykzshgjxlupatqcfivowndrbme"
-    key_2 = "cymjrvstqanldbxzhgkupofewi"
-    key_3 = "lpkqmfxirogwvctbdaysenuzjh"
-    key_4 = "qxmgeanfzhwjvpdkolcibutyrs"
-
+    
 
 
 
