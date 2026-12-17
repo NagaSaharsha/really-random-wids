@@ -9,8 +9,8 @@ ENGLISH_ORDER = "etaoinsrhdlucmfywgpbvkxqjz"
 
 # These paths are of my local repo
 
-BOOKS_DIR = Path("/run/media/saharsha/New Volume/IITB/Projects/WiDS: Really Random?/really-random-wids/week1/books")
-CIPHERS_DIR = Path("/run/media/saharsha/New Volume/IITB/Projects/WiDS: Really Random?/really-random-wids/week1/ciphers")
+BOOKS_DIR = Path("/run/media/saharsha/New Volume1/IITB/Projects/WiDS: Really Random?/really-random-wids/week1/books")
+CIPHERS_DIR = Path("/run/media/saharsha/New Volume1/IITB/Projects/WiDS: Really Random?/really-random-wids/week1/ciphers")
 
 # START OF HELPER FUNCTIONS
 
@@ -172,10 +172,6 @@ def hill_climb(ciphertext, logprobs, floor, start_key=None, max_fails=1000, prin
 
         history.append(best_score)
 
-        if iteration % print_every == 0:
-            print("Iteration:", iteration)
-            print(decrypt(ciphertext, key))
-
     return key, best_score, history
 
 
@@ -316,32 +312,87 @@ def anneal_with_restarts(ciphertext, logprobs, floor, T0, n_restarts=3, **kwargs
 
 # 1.6 -- comparison
 
+def accuracy(decrypted_message, original_message):
+
+    matched_characters_count = 0
+
+    for i in range(len(original_message)):
+        if decrypted_message[i] == original_message[i]:
+            matched_characters_count += 1
+
+    return matched_characters_count / len(original_message) * 100
+
 def compare_methods(plaintext, logprobs, floor, lengths=(100, 200, 500), n_trials=20):
     
     # TODO: For each ciphertext length, run n_trials random keys through:(a) hill climbing, (b) with restarts, 
     # (c) with downhill moves, (d) downhill moves AND restarts. Report how often each recovers the exact plaintext, 
     # and how long it takes. Then, make the writeup.
 
-
-    message_1 = "thatwasthefirsttimetheywenttothestationwithalloftheirfriendsandtheysaidthatthepresentationwasreallygreat"
-    message_2 = "thegovernmentannouncedthatthenewinformationwillbeavailabletothepublicinthemorningafterthemeetingwithallofthedepartmentmanagerswhoareworkingtogethertofindthebestsolutionforthecurrentsituationbeforetheweekend"
-    message_3 = "therearemanydifferentreasonstoworkonthisprojecttogetherwiththeothermembersoftheteaminthenextfewmonthsfirstofthethingsthatweneedtoconsiderishowmuchtimeandmoneytheorganizationwillhavetospendonthedevelopmentofthenewsystemsecondlywewanttomakesurethatallofthepeoplewhoareusingtheproductintheirworkeveryweekhavetheinformationandthesupportthattheyneedtogetthebestresultsfromtheservicewithoutanyadditionalproblems"
-    message_4 = "inthemiddleoftheafternoonwhentherewerefewerpeopleinthebuildingthemanageraskedtheassistanttobringalloftheimportantdocumentsfromthemainofficetotheconferenceroomtherewasalotofinformationtogooverbeforethepresentationonthefollowingmorningandeverybodywantedtomakesurethattheplanwascompleteandthattherewerenomistakesinthefinalreportaftertalkingaboutthequestionformorethananhourthegroupdecidedthatthebestapproachwastofocusonthemainproblemfirstandthenhandlealloftheotherdetailsduringthesecondpartofthenextweek"
-
-    #The above are four sample sentences of approx 100, 200, 400 and 500 to test out the accuracy of each of the four methods
+    total_1 = 0
+    total_2 = 0
+    total_3 = 0
+    total_4 = 0
     
+    for i in range(n_trials):
 
+        key = random_key()
+        ciphertext = encrypt(plaintext, key)
 
+        T0 = estimate_T0(ciphertext, logprobs, floor)
 
+        key_1, a, b = hill_climb(ciphertext, logprobs, floor)
+        key_2 = hill_climb_with_restarts(ciphertext, logprobs, floor)
+        key_3 = anneal(ciphertext, logprobs, floor, T0)
+        key_4 = anneal_with_restarts(ciphertext, logprobs, floor, T0)
 
+        decrypted_1 = decrypt(ciphertext, key_1)
+        decrypted_2 = decrypt(ciphertext, key_2)
+        decrypted_3 = decrypt(ciphertext, key_3)
+        decrypted_4 = decrypt(ciphertext, key_4)
+
+        total_1 += accuracy(decrypted_1, plaintext)
+        total_2 += accuracy(decrypted_2, plaintext)
+        total_3 += accuracy(decrypted_3, plaintext)
+        total_4 += accuracy(decrypted_4, plaintext)
+
+    print(total_1 / n_trials, total_2 / n_trials, total_3 / n_trials, total_4 / n_trials)
 
 
 # 1.7 -- challenge
 
 def crack_all(ciphers_dir, logprobs, floor):
 
-    # TODO: Break every cipher in ciphers_dir and print each recovered message. Use your best algorithm. Even after doing 
-    # so, you may need to do some switching, etc. manually.
-    # Then DM them to me!!
+    for cipher_file in Path(ciphers_dir).glob("*.txt"):
 
-    raise NotImplementedError
+        ciphertext = clean_text(cipher_file.read_text(encoding="utf-8"))
+
+        best_score = float("-inf")
+        best_key = None
+        best_message = None
+
+        for i in range(5):
+
+            T0 = estimate_T0(ciphertext, logprobs, floor)
+
+            key = anneal_with_restarts(ciphertext, logprobs, floor, T0)
+
+            message = decrypt(ciphertext, key)
+
+            new_score = score(message, logprobs, floor)
+
+            if new_score > best_score:
+                best_score = new_score
+                best_key = key
+                best_message = message
+
+        print("Best key: ", best_key)
+        print("Decrypted message: ", best_message)
+
+
+
+
+table = build_ngram_table(BOOKS_DIR, 4)
+
+logprobs, floor = make_logprobs(table)
+
+crack_all(CIPHERS_DIR, logprobs, floor)
