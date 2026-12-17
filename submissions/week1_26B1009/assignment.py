@@ -7,12 +7,12 @@ import matplotlib.pyplot as plt
 ALPHABET = "abcdefghijklmnopqrstuvwxyz"
 ENGLISH_ORDER = "etaoinsrhdlucmfywgpbvkxqjz"
 
-# Change the paths below as needed when you do this on your local.
+# These paths are of my local repo
 
 BOOKS_DIR = Path("/run/media/saharsha/New Volume/IITB/Projects/WiDS: Really Random?/really-random-wids/week1/books")
 CIPHERS_DIR = Path("/run/media/saharsha/New Volume/IITB/Projects/WiDS: Really Random?/really-random-wids/week1/ciphers")
 
-# START OF HELPER FUNCTIONS (no need to edit)
+# START OF HELPER FUNCTIONS
 
     
 def clean_text(text):
@@ -321,8 +321,23 @@ def compare_methods(plaintext, logprobs, floor, lengths=(100, 200, 500), n_trial
     # TODO: For each ciphertext length, run n_trials random keys through:(a) hill climbing, (b) with restarts, 
     # (c) with downhill moves, (d) downhill moves AND restarts. Report how often each recovers the exact plaintext, 
     # and how long it takes. Then, make the writeup.
- 
-    raise NotImplementedError
+
+
+    message_1 = "thatwasthefirsttimetheywenttothestationwithalloftheirfriendsandtheysaidthatthepresentationwasreallygreat"
+    message_2 = "thegovernmentannouncedthatthenewinformationwillbeavailabletothepublicinthemorningafterthemeetingwithallofthedepartmentmanagerswhoareworkingtogethertofindthebestsolutionforthecurrentsituationbeforetheweekend"
+    message_3 = "therearemanydifferentreasonstoworkonthisprojecttogetherwiththeothermembersoftheteaminthenextfewmonthsfirstofthethingsthatweneedtoconsiderishowmuchtimeandmoneytheorganizationwillhavetospendonthedevelopmentofthenewsystemsecondlywewanttomakesurethatallofthepeoplewhoareusingtheproductintheirworkeveryweekhavetheinformationandthesupportthattheyneedtogetthebestresultsfromtheservicewithoutanyadditionalproblems"
+    message_4 = "inthemiddleoftheafternoonwhentherewerefewerpeopleinthebuildingthemanageraskedtheassistanttobringalloftheimportantdocumentsfromthemainofficetotheconferenceroomtherewasalotofinformationtogooverbeforethepresentationonthefollowingmorningandeverybodywantedtomakesurethattheplanwascompleteandthattherewerenomistakesinthefinalreportaftertalkingaboutthequestionformorethananhourthegroupdecidedthatthebestapproachwastofocusonthemainproblemfirstandthenhandlealloftheotherdetailsduringthesecondpartofthenextweek"
+
+    #The above are four sample sentences of approx 100, 200, 400 and 500 to test out the accuracy of each of the four methods
+
+    key_1 = "ykzshgjxlupatqcfivowndrbme"
+    key_2 = "cymjrvstqanldbxzhgkupofewi"
+    key_3 = "lpkqmfxirogwvctbdaysenuzjh"
+    key_4 = "qxmgeanfzhwjvpdkolcibutyrs"
+
+
+
+
 
 
 
@@ -333,35 +348,5 @@ def crack_all(ciphers_dir, logprobs, floor):
     # TODO: Break every cipher in ciphers_dir and print each recovered message. Use your best algorithm. Even after doing 
     # so, you may need to do some switching, etc. manually.
     # Then DM them to me!!
- 
+
     raise NotImplementedError
-
-
-
-
-
-
-
-# Use the following as a quick-start sanity check.
-
-if __name__ == "__main__":
-    random.seed(0)
- 
-    # 1.1
-    quad = build_ngram_table(BOOKS_DIR, 4)
-    show_top(quad, 20)
- 
-    # 1.2
-    logprobs, floor = make_logprobs(quad)
-    real = "itisatruthuniversallyacknowledgedthatasinglemaninpossessionofagoodfortune" # short text, so result may not be exact!
-    shuffled = "".join(random.sample(real, len(real)))
-    print("real:", score(real, logprobs, floor))
-    print("shuffled:", score(shuffled, logprobs, floor))
- 
-    # 1.3 (hill_climb starts from frequency_key by default)
-    key = random_key()
-    cipher = encrypt(real, key)
-    assert decrypt(cipher, key) == real, "decrypt should invert encrypt"
-    best_key, best_score, history = hill_climb(cipher, logprobs, floor)
-    print(decrypt(cipher, best_key))
-    plot_history(history)
