@@ -9,8 +9,8 @@ ENGLISH_ORDER = "etaoinsrhdlucmfywgpbvkxqjz"
 
 # These paths are of my local repo
 
-BOOKS_DIR = Path("/run/media/saharsha/New Volume1/IITB/Projects/WiDS: Really Random?/really-random-wids/week1/books")
-CIPHERS_DIR = Path("/run/media/saharsha/New Volume1/IITB/Projects/WiDS: Really Random?/really-random-wids/week1/ciphers")
+BOOKS_DIR = Path("D:/IITB/Projects/WiDS - Really Random/really-random-wids/week1/books")
+CIPHERS_DIR = Path("D:/IITB/Projects/WiDS - Really Random/really-random-wids/week1/ciphers")
 
 # START OF HELPER FUNCTIONS
 
